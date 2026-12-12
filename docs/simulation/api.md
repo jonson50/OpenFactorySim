@@ -18,3 +18,24 @@ sim.run(); // results contains 5, sim.now is 60
 - `reset()` clears events, clock, counters and random stream. Schedule initial events again and clear any caller-owned data before replay.
 - `entity(attributes)` returns an `Entity<T>` with a run-local sequential id, createdAt and the supplied attributes by reference. Keep mutable inputs separate between runs.
 - `sim.random` or `new Random(seed)` provides constant(value), uniform(min,max) and exponential(mean). Use finite inputs, ordered bounds with finite span and a positive mean. Constant consumes no draws. Each other call consumes one Mulberry32 draw. For reproducibility keep callback order, runtime and seed fixed. This generator is for simulation only.
+
+## Production lines
+
+`validateProductionModel(value)` checks a parsed v1 document and narrows it to `ProductionModel` or throws. `runProductionLine(value)` performs the same checks, runs a fresh seeded simulation through the inclusive horizon and returns a `ProductionResult`. No state carries over between calls.
+
+```ts
+import { runProductionLine } from "@openfactorysim/core";
+import line from "./line.json" with { type: "json" };
+
+const result = runProductionLine(line);
+console.log(result.created, result.completed.length, result.wip.length);
+```
+
+Each item appears once in either `completed` (id, createdAt, completedAt, cycleTime) or `wip` (id, createdAt, componentId). Cycle time includes all waiting since creation. The result also reports duration in seconds and `components` keyed by ID.
+
+- Source creates the first item at zero. It holds at most one item and samples the next interval on successful transfer. It reports created count and blockedTime in seconds.
+- Queue holds up to capacity in FIFO order. It reports final length and meanLength, the integral of length divided by duration.
+- Processor starts immediately on acceptance. Each parallel slot is busy during service, blocked while holding completed work or starved while empty. busyTime, blockedTime and starvedTime are slot-seconds. Utilization is busyTime divided by capacity times duration, with both factors in the denominator.
+- Sink accepts immediately and reports its completed count.
+
+Mean length and utilization are zero at zero duration. Pending transfers run before service completions, then arrivals, with insertion order breaking ties. Use representable intervals that advance the clock. An interval rounded to zero movement throws.

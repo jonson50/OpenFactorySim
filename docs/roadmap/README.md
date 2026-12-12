@@ -9,4 +9,4 @@
 6. Experiments — replications, warm-up, confidence intervals, scenario comparisons and bottleneck analysis.
 7. Integrations — OPC UA, MQTT, PLC connectivity, commissioning and digital twins.
 
-Only milestones 0 and 1 are implemented. Evaluate backend services when workloads justify them.
+Milestones 0 through 2 are implemented. Evaluate backend services when workloads justify them.
