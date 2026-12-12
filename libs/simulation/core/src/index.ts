@@ -17,16 +17,21 @@ export class Simulation {
   #paused = false;
   #count = 0;
   #random: Random;
-  constructor(
-    readonly duration: number,
-    private readonly seed = 42,
-    private readonly limit = 100000,
-  ) {
+  readonly #duration: number;
+  readonly #seed: number;
+  readonly #limit: number;
+  constructor(duration: number, seed = 42, limit = 100000) {
     if (!Number.isFinite(duration) || duration < 0)
       throw new RangeError("Invalid duration");
     if (!Number.isSafeInteger(limit) || limit < 1)
       throw new RangeError("Invalid event limit");
+    this.#duration = duration;
+    this.#seed = seed;
+    this.#limit = limit;
     this.#random = new Random(seed);
+  }
+  get duration() {
+    return this.#duration;
   }
   get now() {
     return this.#time;
@@ -60,19 +65,22 @@ export class Simulation {
     if (this.#executing)
       throw new Error("Cannot advance or reset inside an event");
   }
+  #advanceTo(time: number) {
+    if (time !== this.#time) this.#count = 0;
+    this.#time = time;
+  }
   step(): boolean {
     this.#assertIdle();
     const next = this.#calendar.peek();
-    if (!next || next.time > this.duration) return false;
-    if (next.time !== this.now) this.#count = 0;
-    if (this.#count >= this.limit)
+    if (!next || next.time > this.#duration) return false;
+    this.#advanceTo(next.time);
+    if (this.#count >= this.#limit)
       throw new Error("Same-time event limit exceeded");
     this.#count++;
-    this.#calendar.pop();
-    this.#time = next.time;
+    const action = this.#calendar.pop();
     this.#executing = true;
     try {
-      next.action();
+      action();
     } finally {
       this.#executing = false;
     }
@@ -83,7 +91,7 @@ export class Simulation {
     this.#paused = false;
     while (!this.#paused) {
       if (!this.step()) {
-        this.#time = this.duration;
+        this.#advanceTo(this.#duration);
         return;
       }
     }
@@ -93,6 +101,6 @@ export class Simulation {
     this.#calendar = new Calendar();
     this.#time = this.#sequence = this.#entities = this.#count = 0;
     this.#paused = false;
-    this.#random = new Random(this.seed);
+    this.#random = new Random(this.#seed);
   }
 }

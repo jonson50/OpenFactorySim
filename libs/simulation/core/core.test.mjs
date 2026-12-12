@@ -149,3 +149,126 @@ test("distribution bounds and validation", () => {
     expect(x >= -3 && x < 4).toBe(true);
   }
 });
+
+test("advancing an idle clock renews the budget exactly once", () => {
+  const sim = new Simulation(5, 42, 1);
+  sim.schedule(1, noop);
+  sim.run();
+  sim.schedule(5, noop);
+  expect(sim.step()).toBe(true);
+  sim.run();
+  const excess = sim.schedule(5, noop);
+  expect(() => sim.run()).toThrow(/limit/);
+  expect(sim.cancel(excess)).toBe(true);
+});
+
+test("actions receive no calendar internals and cannot reenter step", () => {
+  const sim = new Simulation(0);
+  sim.schedule(0, function () {
+    expect(this).toBeUndefined();
+    expect(() => sim.step()).toThrow(/inside an event/);
+  });
+  sim.run();
+});
+
+test("JavaScript callers cannot move the horizon backwards", () => {
+  const sim = new Simulation(2);
+  sim.run();
+  expect(Reflect.set(sim, "duration", 1)).toBe(false);
+  sim.run();
+  expect(sim.now).toBe(2);
+});
+
+test("pause and failure consume budget, reset invalidates pending IDs", () => {
+  const sim = new Simulation(0, 0, 2);
+  sim.schedule(0, () => sim.pause());
+  sim.schedule(0, () => {
+    throw Error("failed");
+  });
+  const pending = sim.schedule(0, noop);
+  sim.run();
+  expect(() => sim.run()).toThrow("failed");
+  expect(() => sim.step()).toThrow(/limit/);
+  sim.reset();
+  sim.schedule(0, noop);
+  expect(sim.cancel(pending)).toBe(false);
+  expect(sim.step()).toBe(true);
+});
+
+test("seed 42 preserves midpoint conversion and draw counts", () => {
+  const r = new Random(42);
+  r.constant(1);
+  expect(r.uniform(0, 2 ** 32)).toBe(2581720956.5);
+  r.uniform(1, 1);
+  expect(r.exponential(2)).toBeCloseTo(
+    -2 * Math.log(3661312704.5 / 2 ** 32),
+    14,
+  );
+  expect(r.uniform(0, 2 ** 32)).toBe(2876485805.5);
+});
+
+test("invalid limits and seeds fail at construction", () => {
+  for (const limit of [0, -1, 1.5, Infinity, NaN, 2 ** 53])
+    expect(() => new Simulation(1, 0, limit)).toThrow(RangeError);
+  for (const seed of [-1, 1.5, NaN, 2 ** 32])
+    expect(() => new Simulation(1, seed)).toThrow(RangeError);
+});
+
+test("heavy cancellation preserves sorted survivors and later insertions", () => {
+  const sim = new Simulation(10);
+  const trace = [],
+    expected = [];
+  for (let batch = 0; batch < 4; batch++) {
+    const events = Array.from({ length: 1000 }, (_, i) => {
+      const sequence = batch * 1000 + i;
+      const time = (sequence * 17) % 11,
+        priority = sequence % 3;
+      const id = sim.schedule(time, () => trace.push(sequence), priority);
+      return { id, time, priority, sequence };
+    });
+    for (const e of events) {
+      if (e.sequence % 13 === 0) expected.push(e);
+      else sim.cancel(e.id);
+    }
+  }
+  sim.run();
+  expected.sort(
+    (a, b) =>
+      a.time - b.time || a.priority - b.priority || a.sequence - b.sequence,
+  );
+  expect(trace).toEqual(expected.map((e) => e.sequence));
+});
+
+test("stepping and running replay dynamic ties with identical draws", () => {
+  const sim = new Simulation(2, 123);
+  function replay(stepping) {
+    const trace = [];
+    const record = (label) =>
+      trace.push([label, sim.now, sim.random.uniform(0, 1)]);
+    sim.schedule(1, () => {
+      record("first");
+      sim.schedule(sim.now, () => record("urgent"), -1);
+      sim.schedule(sim.now, () => record("last"));
+    });
+    sim.schedule(1, () => record("waiting"));
+    sim.schedule(2, () => record("end"));
+    const late = sim.schedule(3, () => record("late"));
+    if (stepping) {
+      while (sim.step()) {
+        /* drain eligible events */
+      }
+    } else sim.run();
+    expect(sim.cancel(late)).toBe(true);
+    return trace;
+  }
+  const first = replay(false);
+  expect(first.map(([label]) => label)).toEqual([
+    "first",
+    "urgent",
+    "waiting",
+    "last",
+    "end",
+  ]);
+  sim.reset();
+  expect(replay(true)).toEqual(first);
+});
