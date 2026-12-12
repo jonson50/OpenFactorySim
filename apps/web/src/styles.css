@@ -317,3 +317,19 @@ header button.mat-mdc-button-base,
 header button[matButton] {
   color: #fff !important;
 }
+
+.views {
+  display: flex;
+  gap: 3px;
+  background: #dfe9ee;
+  border-radius: 8px;
+  padding: 3px;
+}
+.views button {
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+.workspace button[aria-pressed="true"] {
+  background: #087e70;
+  color: white;
+}

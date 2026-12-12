@@ -123,3 +123,65 @@ test("dragging a station persists its position and invalid import keeps the proj
   );
   await expect(page.locator(".station")).toHaveCount(4);
 });
+
+test("3D selection, worker projection, local transforms and floor placement", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  const open = page.getByRole("button", { name: "3D scene" });
+  await open.click();
+  const canvas = page.getByLabel("Factory floor");
+  const tags = page.locator(".tag");
+  await expect(tags.first()).toHaveCSS("position", "absolute");
+  await expect
+    .poll(() => tags.first().evaluate((el) => el.style.transform))
+    .toContain("translate");
+  await page.screenshot({ path: "test-results/floor.png" });
+  await canvas.click({ position: { x: 345, y: 145 } });
+  await expect(page.getByText("Arrival interval")).toBeVisible();
+  await page.getByText("Step", { exact: false }).first().click();
+  await expect(tags.first()).toHaveText("source · 1 in");
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await canvas.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  // In the default camera at 1280 × 720, drag the red X handle of the source.
+  await page.mouse.move(627, 407);
+  await page.mouse.down();
+  await page.mouse.move(597, 402, { steps: 10 });
+  await page.mouse.up();
+  const x = page.getByLabel("x", { exact: true });
+  await expect(x).toHaveValue(/^-/);
+  const moved = await x.inputValue();
+  for (const mode of ["Rotate", "Scale"]) {
+    await page.getByRole("button", { name: mode, exact: true }).click();
+  }
+  const yaw = page.getByLabel("yaw", { exact: true });
+  await yaw.fill("45");
+  await yaw.press("Tab");
+  await expect(page.locator(".clock")).toContainText("Paused");
+  await page.getByText("Save project").click();
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.getByText("Diagram", { exact: true }).click();
+  await expect(page.locator(".station.chosen")).toContainText("source");
+  await page.reload();
+  await page.getByRole("button", { name: /Projects/ }).click();
+  await page.getByRole("menuitem", { name: "Basic production line" }).click();
+  await open.click();
+  await expect(yaw).toHaveValue("45");
+  await expect(x).toHaveValue(moved);
+  await page.getByLabel("Place on floor").selectOption("queue");
+  await expect(
+    page.getByText("Click the floor", { exact: false }),
+  ).toBeVisible();
+  await canvas.click({ position: { x: 140, y: 100 } });
+  await expect(tags).toHaveCount(5);
+  await page.getByText("Delete", { exact: true }).click();
+  await expect(tags).toHaveCount(4);
+  expect(errors).toEqual([]);
+});

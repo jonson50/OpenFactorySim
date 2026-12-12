@@ -1,8 +1,10 @@
 import type { ProductionModel } from "@openfactorysim/core";
+import type { Pose } from "./floor";
 export interface Project {
   id: string;
   model: ProductionModel;
   positions: { x: number; y: number }[];
+  poses?: Pose[];
 }
 export function layout(model: ProductionModel) {
   return model.components.map((_, i) => ({

@@ -225,66 +225,97 @@
   </aside>
   <article class="min-w-0">
     <div class="workspace">
-      <div class="flex items-center gap-4 px-6 pt-5">
+      <div class="flex items-center flex-wrap gap-4 px-6 pt-5">
         <h2>Model</h2>
+        <div class="views">
+          <button [attr.aria-pressed]="!spatial()" (click)="spatial.set(false)">
+            Diagram
+          </button>
+          <button [attr.aria-pressed]="spatial()" (click)="spatial.set(true)">
+            3D scene
+          </button>
+        </div>
         <small
           >{{ m.components.length }} stations ·
           {{ m.connections.length }} connections</small
-        ><button
-          class="ml-auto"
-          (click)="positions.set(defaultLayout(m)); changed()"
         >
-          Auto-arrange
-        </button>
+        @if (!spatial()) {
+          <button
+            class="ml-auto"
+            (click)="positions.set(defaultLayout(m)); changed()"
+          >
+            Auto-arrange
+          </button>
+        }
       </div>
-      <div class="overflow-auto">
-        <div class="board" [style.height.px]="height()">
-          <svg class="absolute inset-0 w-full h-full" aria-hidden="true">
-            <defs>
-              <marker
-                id="arrow"
-                markerWidth="7"
-                markerHeight="7"
-                refX="6"
-                refY="3"
-                orient="auto"
-              >
-                <path d="M0 0L6 3L0 6Z" fill="#567481" />
-              </marker>
-            </defs>
-            @for (path of edges(); track $index) {
-              <path
-                [attr.d]="path"
-                fill="none"
-                stroke="#567481"
-                stroke-width="2"
-                marker-end="url(#arrow)"
-              />
-            }
-          </svg>
-          @for (c of m.components; track c.id; let i = $index) {
-            <button
-              class="station"
-              [class.chosen]="selected() === i"
-              cdkDrag
-              cdkDragBoundary=".board"
-              [cdkDragFreeDragPosition]="positions()[i]"
-              (cdkDragEnded)="move(i, $event.source.getFreeDragPosition())"
-              (click)="selected.set(i)"
-            >
-              <svg viewBox="0 0 100 80"><use [attr.href]="'#' + c.type" /></svg>
-              <b>{{ c.id }}</b>
-              @if (c.type !== "sink") {
-                <i></i>
+      @if (spatial()) {
+        @defer (on immediate) {
+          <ofs-floor
+            [model]="m"
+            [poses]="poses()"
+            [selected]="selected()"
+            [snapshot]="r"
+            (pick)="selected.set($event)"
+            (place)="add($event.type, $event.pose)"
+            (changePose)="transform($event)"
+          />
+        } @placeholder {
+          <p class="p-6">Loading 3D scene…</p>
+        } @error {
+          <p role="alert">Could not load 3D tools. Reload or use Diagram.</p>
+        }
+      } @else {
+        <div class="overflow-auto">
+          <div class="board" [style.height.px]="height()">
+            <svg class="absolute inset-0 w-full h-full" aria-hidden="true">
+              <defs>
+                <marker
+                  id="arrow"
+                  markerWidth="7"
+                  markerHeight="7"
+                  refX="6"
+                  refY="3"
+                  orient="auto"
+                >
+                  <path d="M0 0L6 3L0 6Z" fill="#567481" />
+                </marker>
+              </defs>
+              @for (path of edges(); track $index) {
+                <path
+                  [attr.d]="path"
+                  fill="none"
+                  stroke="#567481"
+                  stroke-width="2"
+                  marker-end="url(#arrow)"
+                />
               }
-            </button>
-          }
+            </svg>
+            @for (c of m.components; track c.id; let i = $index) {
+              <button
+                class="station"
+                [class.chosen]="selected() === i"
+                cdkDrag
+                cdkDragBoundary=".board"
+                [cdkDragFreeDragPosition]="positions()[i]"
+                (cdkDragEnded)="move(i, $event.source.getFreeDragPosition())"
+                (click)="selected.set(i)"
+              >
+                <svg viewBox="0 0 100 80">
+                  <use [attr.href]="'#' + c.type" />
+                </svg>
+                <b>{{ c.id }}</b>
+                @if (c.type !== "sink") {
+                  <i></i>
+                }
+              </button>
+            }
+          </div>
         </div>
-      </div>
-      <p class="hint">
-        Drag stations to move them. Select one to edit its properties and
-        output.
-      </p>
+        <p class="hint">
+          Drag stations to move them. Select one to edit its properties and
+          output.
+        </p>
+      }
     </div>
     <div class="dashboard">
       <h2>Statistics</h2>

@@ -16,6 +16,8 @@ import fixture from "../../../examples/line.json";
 import { Symbols } from "./symbols";
 import { Player } from "./player";
 import { Dashboard } from "./dashboard";
+import { FloorEditor } from "./floor-editor";
+import { floorLayout, type Pose } from "./floor";
 import { projects, layout, type Project } from "./projects";
 
 validateProductionModel(fixture);
@@ -31,6 +33,7 @@ const sample: ProductionModel = fixture;
     MatProgressBarModule,
     CdkDrag,
     Dashboard,
+    FloorEditor,
   ],
   templateUrl: "./app.component.html",
 })
@@ -42,6 +45,8 @@ class App {
   );
   model = signal(structuredClone(sample));
   positions = signal(layout(sample));
+  spatial = signal(false);
+  poses = signal(floorLayout(sample));
   selected = signal(2);
   station = computed(() => this.model().components[this.selected()]);
   interval = computed(() => {
@@ -109,11 +114,13 @@ class App {
       id: this.id,
       model: this.model(),
       positions: this.positions(),
+      poses: this.poses(),
     };
     if (
       (await this.sync(project)) &&
       project.model === this.model() &&
-      project.positions === this.positions()
+      project.positions === this.positions() &&
+      project.poses === this.poses()
     ) {
       this.dirty.set(false);
       this.notice.set("Saved locally");
@@ -136,6 +143,7 @@ class App {
     this.id = p?.id ?? crypto.randomUUID();
     this.model.set(structuredClone(model));
     this.positions.set(p?.positions ?? layout(model));
+    this.poses.set(p?.poses ?? floorLayout(model));
     this.selected.set(0);
     this.notice.set("");
     this.dirty.set(false);
@@ -193,7 +201,7 @@ class App {
   config(key: "duration" | "randomSeed", value: number) {
     this.edit((m) => (m.configuration[key] = value));
   }
-  add(type: Station["type"]) {
+  add(type: Station["type"], placement?: Pose) {
     const template = sample.components.find((c) => c.type === type)!;
     let id: string = type,
       i = 1;
@@ -209,7 +217,23 @@ class App {
     )
       point.y += 176;
     this.positions.update((ps) => [...ps, point]);
+    const pose = placement ?? floorLayout(this.model()).at(-1)!;
+    if (!placement) {
+      while (
+        this.poses().some(
+          (p) => Math.abs(p.x - pose.x) < 3 && Math.abs(p.z - pose.z) < 3,
+        )
+      )
+        pose.z -= 4;
+    }
+    this.poses.update((ps) => [...ps, pose]);
     this.selected.set(points.length - 1);
+  }
+  transform(pose: Pose) {
+    this.poses.update((ps) =>
+      ps.map((p, i) => (i === this.selected() ? pose : p)),
+    );
+    this.changed();
   }
   move(index: number, point: { x: number; y: number }) {
     this.positions.update((ps) => ps.map((p, i) => (index === i ? point : p)));
@@ -224,6 +248,7 @@ class App {
       );
     });
     this.positions.update((ps) => ps.filter((_, index) => index !== i));
+    this.poses.update((ps) => ps.filter((_, index) => index !== i));
     this.selected.set(0);
   }
   connect(target: string) {

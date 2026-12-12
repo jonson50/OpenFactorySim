@@ -28,6 +28,10 @@ Choose **Projects → New project** for an empty canvas. Click a component to ad
 
 Use **Save project** to keep a draft and its layout in this browser. Reopen or delete saved projects in **Projects**. Export JSON saves a valid v1 model without positions. Import JSON opens an independent copy. Save changes before reloading the page.
 
+Open **3D scene** in a WebGL browser. Drag to orbit, right-drag to pan and scroll to zoom. **Fit view** frames the line. Choose **Place on floor** and click the grid to add a station. Select equipment or its label to edit properties and connections. Choose **Move**, **Rotate** or **Scale** and drag the gizmo, or enter coordinates, yaw in degrees and uniform scale directly. Y measures elevation above the floor.
+
+The diagram and scene share the same stations and keep independent layouts. Both layouts save locally. Transform edits preserve the run. Labels show worker statistics, and the equipment animates changes between snapshots. Queue racks show up to six boxes. Read the label for the exact count.
+
 `npm run build` builds both projects. Serve `dist/web/browser` over HTTP on localhost or HTTPS. Run `npm run e2e` after building to exercise the production bundle in local Chrome. CI uses Playwright Chromium.
 
 ## Explore
