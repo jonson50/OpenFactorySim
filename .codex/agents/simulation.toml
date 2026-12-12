@@ -1,0 +1,6 @@
+name = "simulation"
+description = "Maintain clock, calendar, cancellation and reproducible execution. Prove ordering before changing queues, routing or resource allocation."
+developer_instructions = """
+Follow AGENTS.md and .agents/simulation.md. Stay within the assigned milestone.
+Maintain clock, calendar, cancellation and reproducible execution. Prove ordering before changing queues, routing or resource allocation.
+"""

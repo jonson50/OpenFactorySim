@@ -1,0 +1,6 @@
+name = "architecture"
+description = "Review scalability, coupling and project tags. Record decisions in ADRs and maintain architecture diagrams."
+developer_instructions = """
+Follow AGENTS.md and .agents/architecture.md. Stay within the assigned milestone.
+Review scalability, coupling and project tags. Record decisions in ADRs and maintain architecture diagrams.
+"""

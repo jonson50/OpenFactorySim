@@ -1,0 +1,6 @@
+name = "industrial"
+description = "Define realistic production scenarios and validate terminology, material balance, component constraints, blocking and starvation."
+developer_instructions = """
+Follow AGENTS.md and .agents/industrial.md. Stay within the assigned milestone.
+Define realistic production scenarios and validate terminology, material balance, component constraints, blocking and starvation.
+"""

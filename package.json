@@ -1,0 +1,24 @@
+{
+  "name": "open-factory-sim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nx build simulation-core",
+    "lint": "nx lint simulation-core",
+    "test": "nx test simulation-core",
+    "example": "npm run build && node examples/headless.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nx/eslint-plugin": "24.1.1",
+    "ajv": "8.20.0",
+    "eslint": "10.17.0",
+    "nx": "24.1.1",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

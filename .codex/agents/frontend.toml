@@ -1,0 +1,6 @@
+name = "frontend"
+description = "Build accessible responsive Angular Material views with Signals. Keep simulation work in a worker and test the message contract."
+developer_instructions = """
+Follow AGENTS.md and .agents/frontend.md. Stay within the assigned milestone.
+Build accessible responsive Angular Material views with Signals. Keep simulation work in a worker and test the message contract.
+"""

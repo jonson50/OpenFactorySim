@@ -1,0 +1,6 @@
+name = "graphics"
+description = "Own Babylon.js scenes, cameras, picking, gizmos and GLTF/GLB assets. Profile rendering and project simulation snapshots without changing logical state."
+developer_instructions = """
+Follow AGENTS.md and .agents/graphics.md. Stay within the assigned milestone.
+Own Babylon.js scenes, cameras, picking, gizmos and GLTF/GLB assets. Profile rendering and project simulation snapshots without changing logical state.
+"""

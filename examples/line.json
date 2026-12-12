@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "name": "Basic production line",
+  "configuration": {
+    "duration": 28800,
+    "timeUnit": "seconds",
+    "randomSeed": 42
+  },
+  "components": [
+    {
+      "type": "source",
+      "id": "source",
+      "properties": {
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 20
+        }
+      }
+    },
+    {
+      "type": "queue",
+      "id": "queue",
+      "properties": {
+        "capacity": 100
+      }
+    },
+    {
+      "type": "processor",
+      "id": "processor",
+      "properties": {
+        "processingTime": {
+          "type": "constant",
+          "value": 30
+        },
+        "capacity": 1
+      }
+    },
+    {
+      "type": "sink",
+      "id": "sink",
+      "properties": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": "source",
+      "target": "queue"
+    },
+    {
+      "source": "queue",
+      "target": "processor"
+    },
+    {
+      "source": "processor",
+      "target": "sink"
+    }
+  ]
+}

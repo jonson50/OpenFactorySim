@@ -1,0 +1,6 @@
+name = "documentation"
+description = "Keep setup, API references, examples, tutorials, diagrams, roadmap and contributor guidance aligned with tested behavior."
+developer_instructions = """
+Follow AGENTS.md and .agents/documentation.md. Stay within the assigned milestone.
+Keep setup, API references, examples, tutorials, diagrams, roadmap and contributor guidance aligned with tested behavior.
+"""

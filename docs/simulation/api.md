@@ -1,0 +1,19 @@
+# @openfactorysim/core
+
+ES modules, ES2022. All times use the same unit, conventionally seconds.
+
+```ts
+import { Simulation } from "@openfactorysim/core";
+const sim = new Simulation(60, 42);
+const results: number[] = [];
+sim.schedule(5, () => results.push(sim.now));
+sim.run(); // results contains 5, sim.now is 60
+```
+
+- `new Simulation(duration, seed = 42, limit = 100000)` starts at zero. Use a finite nonnegative duration, unsigned 32-bit seed and positive safe integer event limit per timestamp.
+- `schedule(absoluteTime, action, priority = 0)` returns a unique opaque symbol. Only finite times at or after `now` and finite priorities are valid. Among pending events, earlier times, smaller priorities and earlier insertions win in that order. Callbacks can schedule work for the current time. `cancel(symbol)` returns true only for pending events.
+- `run()` starts or resumes synchronous execution through the inclusive horizon, advancing to duration on exhaustion. Later events stay pending. Call `pause()` inside an event to return after it. Use `step()` for interactive control. It returns false without advancing if no eligible event remains.
+- Recursive execution and reset during a callback throw. Callback exceptions propagate after consuming the event. The same-time guard throws before consuming the excess event, including across steps.
+- `reset()` clears events, clock, counters and random stream. Schedule initial events again and clear any caller-owned data before replay.
+- `entity(attributes)` returns an `Entity<T>` with a run-local sequential id, createdAt and the supplied attributes by reference. Keep mutable inputs separate between runs.
+- `sim.random` or `new Random(seed)` provides constant(value), uniform(min,max) and exponential(mean). Use finite inputs, ordered bounds with finite span and a positive mean. Constant consumes no draws. Each other call consumes one Mulberry32 draw. For reproducibility keep callback order, runtime and seed fixed. This generator is for simulation only.
