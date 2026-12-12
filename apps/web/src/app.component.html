@@ -1,0 +1,295 @@
+@let m = model(); @let r = player.result();
+<header class="flex items-center flex-wrap gap-3">
+  <svg
+    width="32"
+    height="32"
+    viewBox="0 0 32 32"
+    fill="#67e0bd"
+    aria-hidden="true"
+  >
+    <path d="M2 27V12l9 5V11l9 5V5h7l3 22z" />
+    <path stroke="#142331" stroke-width="4" d="M7 22h4m3 0h4m3 0h4" />
+  </svg>
+  <b class="brand">OpenFactorySim</b>
+  <button matButton [matMenuTriggerFor]="menu">Projects ⌄</button>
+  <mat-menu #menu="matMenu">
+    <button mat-menu-item (click)="blank()">+ New project</button>
+    <button mat-menu-item (click)="file.click()">Import JSON</button>
+    <button mat-menu-item (click)="download()">Export JSON</button>
+    <hr />
+    @for (p of library(); track p.id) {
+      <div class="flex items-center">
+        <button mat-menu-item (click)="load(p.model, p)">
+          {{ p.model.name }}</button><button
+          class="px-3"
+          [attr.aria-label]="'Delete ' + p.model.name"
+          (click)="remove(p)"
+        >
+          ×
+        </button>
+      </div>
+    } @empty {
+      <p class="p-3 text-xs">No saved projects</p>
+    }
+  </mat-menu>
+  <input
+    #file
+    type="file"
+    accept=".json,application/json"
+    hidden
+    (change)="importFile(file)"
+  />
+  <input
+    class="title"
+    aria-label="Project name"
+    [ngModel]="m.name"
+    (ngModelChange)="rename($event)"
+  />
+  <span class="ml-auto text-xs">{{
+    dirty()
+      ? "Unsaved changes"
+      : notice() === "Saved locally"
+        ? "Saved locally"
+        : ""
+  }}</span>
+  <button matButton="outlined" (click)="save()">Save project</button>
+</header>
+<section class="controls flex items-center flex-wrap gap-2">
+  @if (player.running()) {
+    <button matButton="filled" (click)="player.pause()">Ⅱ Pause</button>
+  } @else {
+    <button matButton="filled" [disabled]="player.pending()" (click)="run()">
+      ▶ {{ r && !r.done ? "Resume" : "Run" }}
+    </button>
+  }
+  <button
+    matButton
+    [disabled]="player.running() || player.pending()"
+    (click)="run(true)"
+  >
+    ▷| Step
+  </button>
+  <button matButton (click)="player.reset()">↺ Reset</button>
+  <select aria-label="Speed" [(ngModel)]="player.speed">
+    @for (s of [1, 2, 5, 10]; track s) {
+      <option [ngValue]="s">{{ s }}×</option>
+    }
+  </select>
+  <div class="clock grow">
+    <div class="flex justify-between">
+      <b>{{
+        player.running()
+          ? "Running"
+          : r?.done
+            ? "Complete"
+            : r
+              ? "Paused"
+              : "Ready"
+      }}</b><span
+        >{{ r?.time ?? 0 | number: "1.0-2" }} /
+        {{ m.configuration.duration | number }} s</span
+      >
+    </div>
+    <mat-progress-bar
+      [value]="
+        r?.done ? 100 : (100 * (r?.time ?? 0)) / (m.configuration.duration || 1)
+      "
+    />
+  </div>
+  <label
+    >Duration (s)
+    <input
+      type="number"
+      min="0"
+      [ngModel]="m.configuration.duration"
+      (ngModelChange)="config('duration', $event)"
+  /></label>
+  <label
+    >Seed
+    <input
+      type="number"
+      min="0"
+      [ngModel]="m.configuration.randomSeed"
+      (ngModelChange)="config('randomSeed', $event)"
+  /></label>
+</section>
+@if (player.error() || (notice() && notice() !== "Saved locally")) {
+  <div role="alert">{{ player.error() || notice() }}</div>
+}
+<main>
+  <aside>
+    <h2>Components</h2>
+    <div class="grid grid-cols-2 gap-2">
+      @for (type of types; track type) {
+        <button
+          class="tool capitalize"
+          (click)="add(type)"
+          [attr.aria-label]="'Add ' + type"
+        >
+          <svg viewBox="0 0 100 80"><use [attr.href]="'#' + type" /></svg
+          >{{ type }} <span>+</span>
+        </button>
+      }
+    </div>
+    <hr />
+    <h2>Properties</h2>
+    @if (station(); as c) {
+      <div class="flex items-center gap-2 mb-4">
+        <b class="capitalize break-all">{{ c.id }}</b><button
+          class="ml-auto text-red-700"
+          (click)="deleteStation()"
+        >
+          Delete
+        </button>
+      </div>
+      @if (c.type === "processor" || c.type === "queue") {
+        <label
+          >Capacity
+          <input
+            type="number"
+            min="1"
+            [ngModel]="c.properties.capacity"
+            (ngModelChange)="capacity($event)"
+        /></label>
+      }
+      @if (interval(); as d) {
+        <label
+          >{{ c.type === "processor" ? "Processing time" : "Arrival interval" }}
+          <select [ngModel]="d.type" (ngModelChange)="kind($event)">
+            <option value="constant">Constant</option>
+            <option value="uniform">Uniform</option>
+            <option value="exponential">Exponential</option>
+          </select></label
+        >
+        @switch (d.type) {
+          @case ("constant") {
+            <label
+              >Interval (s)<input
+                type="number"
+                [ngModel]="d.value"
+                (ngModelChange)="
+                  distribution({ type: 'constant', value: $event })
+                "
+            /></label>
+          }
+          @case ("uniform") {
+            <label
+              >Minimum (s)<input
+                type="number"
+                [ngModel]="d.min"
+                (ngModelChange)="
+                  distribution({ type: 'uniform', min: $event, max: d.max })
+                "
+            /></label>
+            <label
+              >Maximum (s)<input
+                type="number"
+                [ngModel]="d.max"
+                (ngModelChange)="
+                  distribution({ type: 'uniform', min: d.min, max: $event })
+                "
+            /></label>
+          }
+          @case ("exponential") {
+            <label
+              >Mean (s)<input
+                type="number"
+                [ngModel]="d.mean"
+                (ngModelChange)="
+                  distribution({ type: 'exponential', mean: $event })
+                "
+            /></label>
+          }
+        }
+      }
+      @if (c.type !== "sink") {
+        <label
+          >Connect output to<select
+            [ngModel]="output()"
+            (ngModelChange)="connect($event)"
+          >
+            <option value="">Disconnected</option>
+            @for (other of m.components; track other.id) {
+              @if (other.id !== c.id && other.type !== "source") {
+                <option [disabled]="occupied(other.id)" [value]="other.id">
+                  {{ other.id }}
+                </option>
+              }
+            }
+          </select></label
+        >
+      }
+    } @else {
+      <p>Add a component to start modeling.</p>
+    }
+  </aside>
+  <article class="min-w-0">
+    <div class="workspace">
+      <div class="flex items-center gap-4 px-6 pt-5">
+        <h2>Model</h2>
+        <small
+          >{{ m.components.length }} stations ·
+          {{ m.connections.length }} connections</small
+        ><button
+          class="ml-auto"
+          (click)="positions.set(defaultLayout(m)); changed()"
+        >
+          Auto-arrange
+        </button>
+      </div>
+      <div class="overflow-auto">
+        <div class="board" [style.height.px]="height()">
+          <svg class="absolute inset-0 w-full h-full" aria-hidden="true">
+            <defs>
+              <marker
+                id="arrow"
+                markerWidth="7"
+                markerHeight="7"
+                refX="6"
+                refY="3"
+                orient="auto"
+              >
+                <path d="M0 0L6 3L0 6Z" fill="#567481" />
+              </marker>
+            </defs>
+            @for (path of edges(); track $index) {
+              <path
+                [attr.d]="path"
+                fill="none"
+                stroke="#567481"
+                stroke-width="2"
+                marker-end="url(#arrow)"
+              />
+            }
+          </svg>
+          @for (c of m.components; track c.id; let i = $index) {
+            <button
+              class="station"
+              [class.chosen]="selected() === i"
+              cdkDrag
+              cdkDragBoundary=".board"
+              [cdkDragFreeDragPosition]="positions()[i]"
+              (cdkDragEnded)="move(i, $event.source.getFreeDragPosition())"
+              (click)="selected.set(i)"
+            >
+              <svg viewBox="0 0 100 80"><use [attr.href]="'#' + c.type" /></svg>
+              <b>{{ c.id }}</b>
+              @if (c.type !== "sink") {
+                <i></i>
+              }
+            </button>
+          }
+        </div>
+      </div>
+      <p class="hint">
+        Drag stations to move them. Select one to edit its properties and
+        output.
+      </p>
+    </div>
+    <div class="dashboard">
+      <h2>Statistics</h2>
+      <ofs-dashboard [player]="player" />
+    </div>
+  </article>
+</main>
+<ofs-symbols />

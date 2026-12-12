@@ -5,7 +5,7 @@ export default [
   js.configs.recommended,
   ...ts.configs.recommended,
   {
-    files: ["**/*.ts"],
+    files: ["libs/simulation/**/*.ts"],
     rules: {
       "@nx/enforce-module-boundaries": [
         "error",

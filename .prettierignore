@@ -3,3 +3,5 @@ LICENSE
 .nx
 dist
 coverage
+.angular
+test-results

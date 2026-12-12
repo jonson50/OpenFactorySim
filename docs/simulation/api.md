@@ -39,3 +39,7 @@ Each item appears once in either `completed` (id, createdAt, completedAt, cycleT
 - Sink accepts immediately and reports its completed count.
 
 Mean length and utilization are zero at zero duration. Pending transfers run before service completions, then arrivals, with insertion order breaking ties. Use representable intervals that advance the clock. An interval rounded to zero movement throws.
+
+### Interactive execution
+
+`createProductionLine(model)` returns a fresh validated session. Keep its input unchanged during execution. Call `advance(n)` with a positive safe integer to execute up to n events. It returns true when exhaustion is observed and time has advanced to the horizon. If a batch ends exactly on the last event, the next advance observes exhaustion. Use `snapshot()` to read a detached ProductionResult through the current time, including transfers still pending at a shared timestamp. Use `finish()` to run through the horizon and return the final result.

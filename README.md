@@ -20,6 +20,16 @@ The [example](examples/headless.mjs) runs an eight-hour shift with 20-second arr
 
 Run `npx nx build simulation-core` for the standalone package or `npx nx test simulation-core` for the kernel and schema tests. The checked-in .env shortens Nx socket paths for Windows. If necessary set NX_SOCKET_DIR to a short absolute private directory.
 
+## Browser studio
+
+Run `npm start` after installation and open [the studio](http://localhost:4200). The sample is ready to run. Pause stops after the current worker batch. Step executes a single event. Speed scales events per batch. Reset clears results. The dashboard shows cumulative output over simulated seconds, WIP and station statistics.
+
+Choose **Projects → New project** for an empty canvas. Click a component to add it, drag stations to move them and select a station to configure its output. Connect each source to a sink, optionally through queues and processors. Editing the logic resets the run.
+
+Use **Save project** to keep a draft and its layout in this browser. Reopen or delete saved projects in **Projects**. Export JSON saves a valid v1 model without positions. Import JSON opens an independent copy. Save changes before reloading the page.
+
+`npm run build` builds both projects. Serve `dist/web/browser` over HTTP on localhost or HTTPS. Run `npm run e2e` after building to exercise the production bundle in local Chrome. CI uses Playwright Chromium.
+
 ## Explore
 
 - [API and replay semantics](docs/simulation/api.md) and [implementation](libs/simulation/core/src/index.ts)

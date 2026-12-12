@@ -1,0 +1,319 @@
+@import "tailwindcss" source("./");
+:root {
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  color: #193044;
+  background: white;
+  --line: #dce4ea;
+  --accent: #087e70;
+  --mat-sys-primary: var(--accent);
+  --mat-sys-corner-full: 8px;
+}
+body {
+  margin: 0;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+header {
+  background: #142635;
+  color: white;
+  padding: 13px 24px;
+}
+header button.mat-mdc-button-base {
+  color: white;
+  border-color: #587181;
+}
+.brand {
+  font-size: 19px;
+  letter-spacing: -0.7px;
+  margin-right: 14px;
+}
+input,
+select {
+  border: 1px solid #ccd7de;
+  background: white;
+  border-radius: 6px;
+  padding: 7px 9px;
+  color: #193044;
+  font-weight: 500;
+  min-width: 0;
+}
+.title {
+  background: transparent;
+  color: white;
+  border: 1px solid transparent;
+  width: 210px;
+}
+.title:hover,
+.title:focus {
+  border-color: #71909c;
+}
+.controls {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.controls input {
+  width: 90px;
+  margin-left: 6px;
+}
+.controls label:last-child input {
+  width: 70px;
+}
+.clock {
+  margin: 0 24px;
+  min-width: 170px;
+  font-variant-numeric: tabular-nums;
+}
+.clock b {
+  color: var(--accent);
+}
+mat-progress-bar {
+  margin-top: 7px;
+}
+[role="alert"] {
+  padding: 10px 24px;
+  background: #fff2df;
+  color: #96350c;
+}
+main {
+  display: grid;
+  grid-template-columns: 244px 1fr;
+}
+aside {
+  padding: 22px 18px;
+  border-right: 1px solid var(--line);
+}
+h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+}
+aside h2,
+.dashboard h2 {
+  margin-bottom: 16px;
+}
+.tool {
+  position: relative;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  padding: 8px 0;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.tool svg {
+  width: 48px;
+  margin: 0 auto 4px;
+}
+.tool span {
+  position: absolute;
+  right: 7px;
+  top: 3px;
+  color: #627c89;
+}
+.tool:hover {
+  background: #eefaf7;
+  border-color: var(--accent);
+}
+hr {
+  margin: 20px 0;
+  border-color: var(--line);
+}
+aside label {
+  display: block;
+  font-size: 13px;
+  color: #476174;
+  margin-bottom: 14px;
+}
+aside input,
+aside select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.workspace {
+  background:
+    radial-gradient(#ccd6df 0.85px, transparent 1px) 0 0/18px 18px,
+    #f6f9fb;
+  border-bottom: 1px solid var(--line);
+}
+.workspace button:not(.station) {
+  font-size: 13px;
+  color: #036f64;
+  font-weight: 600;
+}
+.board {
+  position: relative;
+  min-width: 845px;
+  max-width: 845px;
+  margin: auto;
+}
+.station {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 120px;
+  height: 104px;
+  background: white;
+  border: 1px solid #c5d2de;
+  border-radius: 14px;
+  box-shadow: 0 4px 9px #29486112;
+  cursor: grab;
+}
+.station svg {
+  width: 96px;
+  margin: auto;
+}
+.station b {
+  position: absolute;
+  top: 115px;
+  left: -15px;
+  width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: capitalize;
+  font-weight: 600;
+}
+.station i {
+  position: absolute;
+  right: -5px;
+  top: 46px;
+  width: 10px;
+  height: 10px;
+  background: #567481;
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.station.chosen,
+.station:hover {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 0 5px #0f9f8218;
+}
+.chosen b {
+  color: var(--accent);
+}
+.hint,
+small,
+.empty {
+  color: #607583;
+  font-size: 12px;
+  font-weight: 400;
+}
+.hint {
+  padding: 0 24px 16px;
+}
+.dashboard {
+  padding: 20px 24px;
+}
+.metrics {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+.metrics div {
+  padding: 14px 18px;
+  font-size: 13px;
+  color: #506678;
+  border-left: 1px solid var(--line);
+}
+.metrics div:first-child {
+  border: 0;
+}
+.metrics strong {
+  display: block;
+  color: #193044;
+  font-size: 25px;
+  line-height: 1.4;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.metrics div:nth-child(2) strong {
+  color: var(--accent);
+}
+h3 {
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.stat b {
+  text-transform: capitalize;
+}
+.empty {
+  padding: 44px 24px;
+  background: #f7f9fa;
+  text-align: center;
+  border-radius: 8px;
+}
+@media (max-width: 850px) {
+  main {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px;
+  }
+  aside hr {
+    display: none;
+  }
+  aside h2 {
+    grid-column: span 2;
+    margin: 0;
+  }
+  aside .grid {
+    grid-column: span 2;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  aside label {
+    margin: 0;
+  }
+  .clock {
+    order: 5;
+    flex-basis: 100%;
+    margin: 8px 0;
+  }
+  .controls,
+  header {
+    padding: 10px;
+  }
+  .dashboard {
+    padding: 14px;
+  }
+  .title {
+    width: 175px;
+  }
+}
+header {
+  --mat-sys-primary: #fff;
+}
+header button,
+.controls button,
+.mat-mdc-menu-panel button {
+  font:
+    600 14px "Segoe UI",
+    sans-serif !important;
+}
+header button.mat-mdc-button-base,
+header button[matButton] {
+  color: #fff !important;
+}

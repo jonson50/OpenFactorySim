@@ -1,0 +1,13 @@
+{
+  "name": "web",
+  "projectType": "application",
+  "sourceRoot": "apps/web/src",
+  "tags": ["scope:web", "layer:app"],
+  "targets": {
+    "build": {
+      "command": "ng build web",
+      "outputs": ["{workspaceRoot}/dist/web"]
+    },
+    "lint": { "command": "eslint apps/web" }
+  }
+}

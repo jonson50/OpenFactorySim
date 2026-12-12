@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { runProductionLine } from "./src/index.ts";
+import { createProductionLine, runProductionLine } from "./src/index.ts";
 import fixture from "../../../examples/line.json" with { type: "json" };
 
 function line(duration = 7) {
@@ -153,4 +153,18 @@ test("parallel independent lines use the declared ports regardless of edge order
   ).toBe(result.created);
   model.connections.reverse();
   expect(runProductionLine(model)).toEqual(result);
+});
+
+test("interactive batches preserve snapshots and match headless replay", () => {
+  const model = line(7.5);
+  const session = createProductionLine(model);
+  expect(session.advance(1)).toBe(false);
+  const first = session.snapshot();
+  expect(first).toMatchObject({ duration: 0, created: 1, completed: [] });
+  while (!session.advance(3)) {
+    const { created, completed, wip } = session.snapshot();
+    expect(created).toBe(completed.length + wip.length);
+  }
+  expect(first.completed).toEqual([]);
+  expect(session.snapshot()).toEqual(runProductionLine(model));
 });

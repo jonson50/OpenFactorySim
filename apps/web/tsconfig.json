@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "types": [],
+    "resolveJsonModule": true,
+    "experimentalDecorators": true,
+    "paths": {
+      "@openfactorysim/core": ["../../libs/simulation/core/src/index.ts"]
+    }
+  },
+  "angularCompilerOptions": { "strictTemplates": true },
+  "files": ["src/main.ts", "src/simulation.worker.ts"]
+}

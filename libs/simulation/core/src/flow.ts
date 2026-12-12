@@ -224,14 +224,17 @@ class Processor implements Station {
     yield* this.output.ready;
   }
   stats(): Stats {
-    this.integrate();
+    const dt = this.sim.now - this.last;
+    const busyTime = this.busyTime + dt * this.active.size;
     const total = this.capacity * this.sim.now;
     return {
       type: "processor",
-      busyTime: this.busyTime,
-      blockedTime: this.blockedTime,
-      starvedTime: this.starvedTime,
-      utilization: total ? this.busyTime / total : 0,
+      busyTime,
+      blockedTime: this.blockedTime + dt * this.output.ready.length,
+      starvedTime:
+        this.starvedTime +
+        dt * (this.capacity - this.active.size - this.output.ready.length),
+      utilization: total ? busyTime / total : 0,
     };
   }
 }
@@ -282,7 +285,7 @@ function station(
   }
 }
 
-export function runProductionLine(model: unknown): ProductionResult {
+export function createProductionLine(model: unknown) {
   validateProductionModel(model);
   const { duration, randomSeed } = model.configuration;
   const sim = new Simulation(duration, randomSeed);
@@ -293,17 +296,46 @@ export function runProductionLine(model: unknown): ProductionResult {
   for (const { source, target } of model.connections) {
     connect(sim, stations.get(source)!.output!, stations.get(target)!.input!);
   }
-  sim.run();
-  const wip: Wip[] = [];
-  let created = 0;
-  const components = Object.fromEntries(
-    Array.from(stations, ([componentId, node]) => {
-      for (const { id, createdAt } of node.items())
-        wip.push({ id, createdAt, componentId });
-      const stats = node.stats();
-      if (stats.type === "source") created += stats.created;
-      return [componentId, stats] as const;
-    }),
-  );
-  return { duration, created, completed, wip, components };
+  function snapshot(): ProductionResult {
+    const wip: Wip[] = [];
+    let created = 0;
+    const components = Object.fromEntries(
+      Array.from(stations, ([componentId, node]) => {
+        for (const { id, createdAt } of node.items())
+          wip.push({ id, createdAt, componentId });
+        const stats = node.stats();
+        if (stats.type === "source") created += stats.created;
+        return [componentId, stats] as const;
+      }),
+    );
+    return {
+      duration: sim.now,
+      created,
+      completed: completed.map((item) => ({ ...item })),
+      wip,
+      components,
+    };
+  }
+  return {
+    snapshot,
+    advance(events: number) {
+      if (!Number.isSafeInteger(events) || events < 1)
+        throw new RangeError("Invalid batch size");
+      for (let i = 0; i < events; i++) {
+        if (!sim.step()) {
+          sim.run();
+          return true;
+        }
+      }
+      return false;
+    },
+    finish() {
+      sim.run();
+      return snapshot();
+    },
+  };
+}
+
+export function runProductionLine(model: unknown): ProductionResult {
+  return createProductionLine(model).finish();
 }
