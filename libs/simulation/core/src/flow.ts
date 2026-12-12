@@ -33,6 +33,12 @@ export interface ProductionResult {
   components: Record<string, Stats>;
 }
 
+function metric(value: number) {
+  if (!Number.isFinite(value))
+    throw new RangeError("Station statistic overflow");
+  return value;
+}
+
 function after(
   sim: Simulation,
   d: Distribution,
@@ -165,7 +171,7 @@ class Queue implements Station {
     return {
       type: "queue",
       length,
-      meanLength: this.sim.now ? area / this.sim.now : 0,
+      meanLength: this.sim.now ? metric(area / this.sim.now) : 0,
     };
   }
 }
@@ -226,15 +232,16 @@ class Processor implements Station {
   stats(): Stats {
     const dt = this.sim.now - this.last;
     const busyTime = this.busyTime + dt * this.active.size;
-    const total = this.capacity * this.sim.now;
+
     return {
       type: "processor",
-      busyTime,
-      blockedTime: this.blockedTime + dt * this.output.ready.length,
-      starvedTime:
+      busyTime: metric(busyTime),
+      blockedTime: metric(this.blockedTime + dt * this.output.ready.length),
+      starvedTime: metric(
         this.starvedTime +
-        dt * (this.capacity - this.active.size - this.output.ready.length),
-      utilization: total ? busyTime / total : 0,
+          dt * (this.capacity - this.active.size - this.output.ready.length),
+      ),
+      utilization: this.sim.now ? busyTime / this.sim.now / this.capacity : 0,
     };
   }
 }
@@ -242,12 +249,12 @@ class Processor implements Station {
 class Sink implements Station {
   private completed = 0;
   readonly input: Input;
-  constructor(sim: Simulation, records: Completion[]) {
+  constructor(sim: Simulation, record: (item: Completion) => void) {
     this.input = {
       available: () => true,
       accept: ({ id, createdAt }) => {
         this.completed++;
-        records.push({
+        record({
           id,
           createdAt,
           completedAt: sim.now,
@@ -267,7 +274,7 @@ class Sink implements Station {
 function station(
   sim: Simulation,
   c: Component,
-  records: Completion[],
+  record: (item: Completion) => void,
 ): Station {
   switch (c.type) {
     case "source":
@@ -281,56 +288,112 @@ function station(
         c.properties.processingTime,
       );
     case "sink":
-      return new Sink(sim, records);
+      return new Sink(sim, record);
   }
 }
 
-export function createProductionLine(model: unknown) {
+function session(model: unknown, record: (item: Completion) => void) {
   validateProductionModel(model);
   const { duration, randomSeed } = model.configuration;
   const sim = new Simulation(duration, randomSeed);
-  const completed: Completion[] = [];
   const stations = new Map(
-    model.components.map((c) => [c.id, station(sim, c, completed)]),
+    model.components.map((c) => [c.id, station(sim, c, record)]),
   );
   for (const { source, target } of model.connections) {
     connect(sim, stations.get(source)!.output!, stations.get(target)!.input!);
   }
-  function snapshot(): ProductionResult {
-    const wip: Wip[] = [];
+  // A transfer can fail after releasing its item. Partial station updates
+  // cannot be rolled back, so never report a successful replay afterward.
+  let failed = false;
+  function assertHealthy() {
+    if (failed)
+      throw new Error("Production session failed. Start a new session.");
+  }
+  function execute(events?: number) {
+    assertHealthy();
+    try {
+      if (events !== undefined) {
+        for (let i = 0; i < events; i++) {
+          if (!sim.step()) {
+            sim.run();
+            return true;
+          }
+        }
+        return false;
+      }
+      sim.run();
+      return true;
+    } catch (error) {
+      failed = true;
+      throw error;
+    }
+  }
+  function statistics(wip?: Wip[]) {
+    assertHealthy();
     let created = 0;
     const components = Object.fromEntries(
       Array.from(stations, ([componentId, node]) => {
-        for (const { id, createdAt } of node.items())
-          wip.push({ id, createdAt, componentId });
+        if (wip) {
+          for (const { id, createdAt } of node.items())
+            wip.push({ id, createdAt, componentId });
+        }
         const stats = node.stats();
         if (stats.type === "source") created += stats.created;
         return [componentId, stats] as const;
       }),
     );
-    return {
-      duration: sim.now,
-      created,
-      completed: completed.map((item) => ({ ...item })),
-      wip,
-      components,
-    };
+    return { duration: sim.now, created, components };
   }
   return {
-    snapshot,
+    finish: () => execute(),
+    statistics,
     advance(events: number) {
       if (!Number.isSafeInteger(events) || events < 1)
         throw new RangeError("Invalid batch size");
-      for (let i = 0; i < events; i++) {
-        if (!sim.step()) {
-          sim.run();
-          return true;
-        }
-      }
-      return false;
+      return execute(events);
     },
+  };
+}
+
+export function createProductionMonitor(model: unknown) {
+  let completed = 0;
+  let meanCycleTime = 0;
+  const { advance, statistics } = session(model, ({ cycleTime }) => {
+    completed++;
+    meanCycleTime += (cycleTime - meanCycleTime) / completed;
+  });
+  return {
+    advance,
+    snapshot() {
+      const stats = statistics();
+      return {
+        ...stats,
+        completed,
+        meanCycleTime,
+        wip: stats.created - completed,
+      };
+    },
+  };
+}
+
+export function createProductionLine(model: unknown) {
+  const completed: Completion[] = [];
+  const { finish, advance, statistics } = session(model, (item) =>
+    completed.push(item),
+  );
+  function snapshot(): ProductionResult {
+    const wip: Wip[] = [];
+    return {
+      ...statistics(wip),
+      completed: completed.map((item) => ({ ...item })),
+      wip,
+    };
+  }
+  return {
+    advance,
+    snapshot,
     finish() {
-      sim.run();
+      finish();
       return snapshot();
     },
   };

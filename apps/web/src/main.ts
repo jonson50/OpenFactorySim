@@ -41,7 +41,7 @@ class App {
   player = new Player();
   defaultLayout = layout;
   height = computed(() =>
-    Math.max(310, ...this.positions().map((p) => p.y + 180)),
+    this.positions().reduce((height, p) => Math.max(height, p.y + 180), 310),
   );
   model = signal(structuredClone(sample));
   positions = signal(layout(sample));
@@ -57,12 +57,13 @@ class App {
         ? c.properties.arrivalInterval
         : null;
   });
-  edges = computed(() =>
-    this.model().connections.map((e) => {
-      const point = (id: string) =>
-        this.positions()[this.model().components.findIndex((c) => c.id === id)];
-      const a = point(e.source),
-        b = point(e.target);
+  edges = computed(() => {
+    const { components, connections } = this.model();
+    const positions = this.positions();
+    const points = new Map(components.map((c, i) => [c.id, positions[i]]));
+    return connections.map(({ source, target }) => {
+      const a = points.get(source)!;
+      const b = points.get(target)!;
       return (
         "M" +
         (a.x + 120) +
@@ -81,8 +82,8 @@ class App {
         " " +
         (b.y + 52)
       );
-    }),
-  );
+    });
+  });
   output = computed(
     () =>
       this.model().connections.find((e) => e.source === this.station()?.id)
@@ -205,8 +206,8 @@ class App {
     const template = sample.components.find((c) => c.type === type)!;
     let id: string = type,
       i = 1;
-    while (this.model().components.some((c) => c.id === id))
-      id = type + "-" + ++i;
+    const ids = new Set(this.model().components.map((c) => c.id));
+    while (ids.has(id)) id = type + "-" + ++i;
     this.edit((m) => m.components.push({ ...structuredClone(template), id }));
     const points = layout(this.model());
     const point = points.at(-1)!;
@@ -258,11 +259,14 @@ class App {
       if (target) m.connections.push({ source, target });
     });
   }
-  occupied(id: string) {
-    return this.model().connections.some(
-      (e) => e.target === id && e.source !== this.station().id,
+  occupied = computed(() => {
+    const source = this.station()?.id;
+    return new Set(
+      this.model()
+        .connections.filter((e) => e.source !== source)
+        .map((e) => e.target),
     );
-  }
+  });
   capacity(value: number) {
     this.edit((m) => {
       const c = m.components[this.selected()];

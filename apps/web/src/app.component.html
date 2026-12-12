@@ -92,7 +92,7 @@
     </div>
     <mat-progress-bar
       [value]="
-        r?.done ? 100 : (100 * (r?.time ?? 0)) / (m.configuration.duration || 1)
+        r?.done ? 100 : 100 * ((r?.time ?? 0) / (m.configuration.duration || 1))
       "
     />
   </div>
@@ -211,7 +211,10 @@
             <option value="">Disconnected</option>
             @for (other of m.components; track other.id) {
               @if (other.id !== c.id && other.type !== "source") {
-                <option [disabled]="occupied(other.id)" [value]="other.id">
+                <option
+                  [disabled]="occupied().has(other.id)"
+                  [value]="other.id"
+                >
                   {{ other.id }}
                 </option>
               }

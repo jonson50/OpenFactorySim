@@ -185,3 +185,18 @@ test("3D selection, worker projection, local transforms and floor placement", as
   await expect(tags).toHaveCount(4);
   expect(errors).toEqual([]);
 });
+
+test("output options follow occupied ports and wiring edits reset the run", async ({
+  page,
+}) => {
+  const output = page.getByLabel("Connect output");
+  await page.getByText("Step", { exact: false }).first().click();
+  await expect(page.locator(".clock")).toContainText("Paused");
+  await expect(output.locator('option[value="sink"]')).toBeEnabled();
+  await expect(output.locator('option[value="queue"]')).toBeDisabled();
+  await output.selectOption("");
+  await expect(page.locator(".clock")).toContainText("Ready");
+  await page.locator(".station").first().click();
+  await expect(output.locator('option[value="sink"]')).toBeEnabled();
+  await expect(output.locator('option[value="processor"]')).toBeDisabled();
+});

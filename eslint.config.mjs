@@ -5,6 +5,25 @@ export default [
   js.configs.recommended,
   ...ts.configs.recommended,
   {
+    files: ["apps/web/src/**/*.ts"],
+    ignores: ["apps/web/src/simulation.worker.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@openfactorysim/core",
+              allowImportNames: ["validateProductionModel"],
+              allowTypeImports: true,
+              message: "Run simulations in simulation.worker.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["libs/simulation/**/*.ts"],
     rules: {
       "@nx/enforce-module-boundaries": [

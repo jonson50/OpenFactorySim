@@ -1,6 +1,7 @@
 export { Simulation, Random, type Entity } from "./simulation.js";
 export {
   createProductionLine,
+  createProductionMonitor,
   runProductionLine,
   type ProductionResult,
 } from "./flow.js";

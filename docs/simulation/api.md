@@ -43,3 +43,7 @@ Mean length and utilization are zero at zero duration. Pending transfers run bef
 ### Interactive execution
 
 `createProductionLine(model)` returns a fresh validated session. Keep its input unchanged during execution. Call `advance(n)` with a positive safe integer to execute up to n events. It returns true when exhaustion is observed and time has advanced to the horizon. If a batch ends exactly on the last event, the next advance observes exhaustion. Use `snapshot()` to read a detached ProductionResult through the current time, including transfers still pending at a shared timestamp. Use `finish()` to run through the horizon and return the final result.
+
+`createProductionMonitor(model)` uses the same validation, event order and `advance(n)` rules. Its `snapshot()` returns duration, created, completed and wip counts, meanCycleTime (zero before the first completion), and components. The running mean can differ from a sum divided by count by floating-point rounding. Use the detailed session when individual item histories are needed.
+
+If an event throws during production execution, discard that session. Further execution and snapshots throw because a transfer may have partially updated stations. Invalid batch sizes are rejected before execution and leave the session usable. Statistics that overflow the finite numeric range raise a RangeError.

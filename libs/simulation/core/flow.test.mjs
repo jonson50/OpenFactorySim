@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { createProductionLine, runProductionLine } from "./src/index.ts";
+import {
+  createProductionMonitor,
+  createProductionLine,
+  runProductionLine,
+} from "./src/index.ts";
 import fixture from "../../../examples/line.json" with { type: "json" };
 
 function line(duration = 7) {
@@ -167,4 +171,55 @@ test("interactive batches preserve snapshots and match headless replay", () => {
   }
   expect(first.completed).toEqual([]);
   expect(session.snapshot()).toEqual(runProductionLine(model));
+});
+
+test("monitor matches detailed results at every event including simultaneous transfers", () => {
+  const model = line(12.5);
+  model.components.push(
+    { ...model.components[0], id: "other" },
+    { ...model.components[3], id: "out" },
+  );
+  model.connections.push({ source: "other", target: "out" });
+  const monitor = createProductionMonitor(model);
+  const detailed = createProductionLine(model);
+  expect(() => monitor.advance(0)).toThrow(RangeError);
+  for (;;) {
+    const done = detailed.advance(1);
+    expect(monitor.advance(1)).toBe(done);
+    const { duration, created, completed, wip, components } =
+      detailed.snapshot();
+    const { meanCycleTime, ...summary } = monitor.snapshot();
+    expect(summary).toEqual({
+      duration,
+      created,
+      completed: completed.length,
+      wip: wip.length,
+      components,
+    });
+    expect(meanCycleTime).toBeCloseTo(
+      completed.reduce((sum, c) => sum + c.cycleTime, 0) /
+        (completed.length || 1),
+      12,
+    );
+    if (done) break;
+  }
+});
+
+test("finite slot times yield correct utilization even when their sum overflows", () => {
+  const model = line(1e308);
+  model.components[0].properties.arrivalInterval.value = 1.5e308;
+  model.components[2].properties.processingTime.value = 1.5e308;
+  model.components[2].properties.capacity = 2;
+  expect(runProductionLine(model).components.processor.utilization).toBe(0.5);
+  model.components[2].properties.capacity = 3;
+  expect(() => runProductionLine(model)).toThrow(/overflow/i);
+});
+
+test("failed service scheduling cannot be resumed as a successful run", () => {
+  const model = line(2);
+  model.components[2].properties.processingTime.value = Number.MIN_VALUE;
+  const session = createProductionLine(model);
+  expect(() => session.finish()).toThrow(/advance virtual time/);
+  expect(() => session.advance(1)).toThrow();
+  expect(() => session.finish()).toThrow();
 });
